@@ -33,7 +33,19 @@ def get_panorama_data(path: str) -> Tuple[List[np.ndarray], List[cv2.KeyPoint], 
     """
     
     # student_code start
-    raise NotImplementedError("TO DO in dataset.py")
+    img_data = []
+    all_keypoints = []
+    all_descriptors = []
+
+    for image_path in sorted(glob.glob(os.path.join(path, "*.jpg"))):
+        image = cv2.imread(image_path)
+        image_rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        img_data.append(image_rgb)
+        
+        sift = cv2.SIFT_create()
+        keypoints, descriptors = sift.detectAndCompute(image_rgb, None)
+        all_keypoints.append(keypoints)
+        all_descriptors.append(descriptors)
     # student_code end
 
     return img_data, all_keypoints, all_descriptors

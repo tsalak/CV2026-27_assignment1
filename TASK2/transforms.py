@@ -61,7 +61,30 @@ def get_transform(kp1: List[cv2.KeyPoint], kp2: List[cv2.KeyPoint], matches: Lis
     """
 
     # student_code start
-    raise NotImplementedError("TO DO in transforms.py")
+    p1_all = np.array([kp1[match.queryIdx].pt for match in matches])
+    p2_all = np.array([kp2[match.trainIdx].pt for match in matches])
+    max_inliers = 0
+    best_inliers_mask = None
+    
+    for _ in range(1000):
+        idx = random.sample(range(len(matches)), 4)
+        p1 = p1_all[idx]
+        p2 = p2_all[idx]
+        trans = get_geometric_transform(p1, p2)
+        pts1_transformed = cv2.perspectiveTransform(p1_all.reshape(-1, 1, 2), trans).reshape(-1, 2)
+
+        distances = np.linalg.norm(pts1_transformed - p2_all, axis=1)
+        inliers_mask = distances < 5
+        num_inliers = np.sum(inliers_mask)
+
+        if num_inliers > max_inliers:
+            max_inliers = num_inliers
+            best_inliers_mask = inliers_mask
+
+    best_p1 = p1_all[best_inliers_mask]
+    best_p2 = p2_all[best_inliers_mask]
+    trans = get_geometric_transform(best_p1, best_p2)
+    inliers = np.where(best_inliers_mask)[0].tolist()
     # student_code end
 
     return trans, inliers
