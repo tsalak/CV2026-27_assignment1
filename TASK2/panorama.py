@@ -34,7 +34,10 @@ def get_simple(images: List[np.ndarray], width: int, height: int, H: List[np.nda
     """
     
     # student_code start
-    raise NotImplementedError("TO DO in panorama.py")
+    result = np.zeros((height, width, 3), dtype=images[0].dtype)
+    for image, homography in zip(images, H):
+        transformed = cv2.warpPerspective(image, T.dot(homography), (width, height))
+        result = cv2.addWeighted(result, 1.0, transformed, 1.0, 0.0)
     # student_code end
         
     return result
@@ -66,7 +69,21 @@ def get_blended(images: List[np.ndarray], width: int, height: int, H: List[np.nd
     """
     
     # student_code start
-    raise NotImplementedError("TO DO in panorama.py")
+    num_sum = np.zeros((height, width, 3))
+    denom_sum = np.zeros((height, width))
+
+    for image, homography in zip(images, H):
+        img_height, img_width, _ = image.shape
+
+        transform = T.dot(homography)
+        transformed = cv2.warpPerspective(image, transform, (width, height))
+        mask = cv2.warpPerspective(np.ones((img_height, img_width)), transform, (width, height))
+
+        alpha = ndimage.distance_transform_edt(mask)
+        num_sum += transformed * alpha[:, :, None]
+        denom_sum += alpha
+
+    result = np.where(denom_sum[:, :, None] > 0., num_sum / denom_sum[:, :, None], 0.).astype(np.uint8)
     # student_code end
 
     return result

@@ -112,7 +112,18 @@ def to_center(desc: List[np.ndarray], kp: List[cv2.KeyPoint]) -> List[np.ndarray
     """
 
     # student_code start
-    raise NotImplementedError("TO DO in transforms.py")
+    center = len(desc) // 2
+    H_center = [np.eye(3) for _ in range(len(desc))]
+
+    for i in range(center - 1, -1, -1):
+        matches = mapping.calculate_matches(desc[i], desc[i + 1])
+        trans, _ = get_transform(kp[i], kp[i + 1], matches)
+        H_center[i] = H_center[i + 1].dot(trans)
+
+    for i in range(center + 1, len(desc)):
+        matches = mapping.calculate_matches(desc[i - 1], desc[i])
+        trans, _ = get_transform(kp[i - 1], kp[i], matches)
+        H_center[i] = inv(trans).dot(H_center[i - 1])
     # student_code end
 
     return H_center
@@ -144,7 +155,33 @@ def get_panorama_extents(images: List[np.ndarray], H: List[np.ndarray]) -> Tuple
     """
 
     # student_code start
-    raise NotImplementedError("TO DO in transforms.py")
+    transformed_corners = []
+    for image, homography in zip(images, H):
+        height, width = image.shape[:2]
+        corners = np.array([[0., 0.], [width, 0.], [width, height], [0., height]])[:, None, :]
+        transformed = cv2.perspectiveTransform(corners, homography)
+        transformed_corners.append(transformed.reshape(-1, 2))
+
+    all_corners = np.vstack(transformed_corners)
+    min_x = np.min(all_corners[:, 0])
+    min_y = np.min(all_corners[:, 1])
+    max_x = np.max(all_corners[:, 0])
+    max_y = np.max(all_corners[:, 1])
+
+    T = np.array([[1, 0, abs(min_x)], [0, 1, abs(min_y)], [0, 0, 1]])
+    width = int(np.ceil(max_x - min_x))
+    height = int(np.ceil(max_y - min_y))
     # student_code end
 
     return T, width, height
+
+import dataset
+import transforms
+import panorama
+
+data_path = 'TASK2/data/campus_rot'
+images, keypoints, descriptors = dataset.get_panorama_data(data_path)
+homographies_to_center = transforms.to_center(descriptors, keypoints)
+T, width, height = transforms.get_panorama_extents(images, homographies_to_center)
+blended_panorama_img = panorama.get_blended(images, width, height, homographies_to_center, T)
+
